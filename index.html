@@ -1,0 +1,1427 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>C-40C Drink Orders</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <style>
+    :root {
+      --bg: #05070b;
+      --bg-alt: #080c14;
+      --card: #0b101b;
+      --accent-aisle: #48c774;
+      --accent-bar: #00c2ff;
+      --accent: #00c2c7;
+      --danger: #ff4b6a;
+      --text: #f6f7ff;
+      --muted: #9aa0c5;
+      --border-subtle: rgba(255, 255, 255, 0.06);
+      --seat-bg: rgba(255, 255, 255, 0.04);
+      --seat-selected: #00c2c7;
+      --seat-hasorder: #ffc857;
+      --radius-lg: 18px;
+      --radius-md: 12px;
+      --radius-pill: 999px;
+      --shadow-soft: 0 24px 60px rgba(0, 0, 0, 0.85);
+      --font-sans: system-ui, -apple-system, BlinkMacSystemFont,
+        "SF Pro Text", "Helvetica Neue", Arial, sans-serif;
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: radial-gradient(circle at top, #15192b, #05070b 55%, #020308);
+      color: var(--text);
+      font-family: var(--font-sans);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden; /* no scroll */
+    }
+
+    #app {
+      width: 100%;
+      max-width: 480px;
+      padding: 16px;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .screen {
+      /* visible screens are toggled via inline style */
+    }
+
+    .screen--centered {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex: 1;
+      min-height: 0;
+    }
+
+    .card {
+      background: radial-gradient(circle at top left, #182133, #05070b);
+      border-radius: var(--radius-lg);
+      padding: 20px 18px 22px;
+      box-shadow: var(--shadow-soft);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      width: 100%;
+    }
+
+    /* Splash */
+
+    .card--splash {
+      text-align: center;
+    }
+
+    .splash-icon {
+      width: 100%;
+      max-width: 260px;
+      margin: 0 auto 12px;
+      border-radius: 14px;
+      overflow: hidden;
+      background: linear-gradient(135deg, #002b65, #0064a5);
+      padding: 6px;
+    }
+
+    .splash-strip {
+      border-radius: 10px;
+      background: linear-gradient(90deg, #003a7a, #ffffff, #d5a624);
+      height: 64px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 600;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      font-size: 12px;
+      color: #091020;
+    }
+
+    .splash-title {
+      font-size: 22px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      margin: 10px 0 4px;
+    }
+
+    .splash-subtitle {
+      margin: 0 0 18px;
+      font-size: 14px;
+      color: var(--muted);
+    }
+
+    .splash-buttons {
+      display: flex;
+      gap: 12px;
+    }
+
+    .pill-button {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      border-radius: var(--radius-pill);
+      padding: 10px 12px 12px;
+      border: none;
+      cursor: pointer;
+      color: #031019;
+      font-weight: 600;
+      font-size: 15px;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55);
+      transition: transform 0.06s ease, box-shadow 0.08s ease,
+        filter 0.06s ease, opacity 0.06s ease;
+    }
+
+    .pill-button--aisle {
+      background: linear-gradient(135deg, #41d37f, #1bb45f);
+    }
+
+    .pill-button--bar {
+      background: linear-gradient(135deg, #00c2ff, #007bff);
+    }
+
+    .pill-icon {
+      font-size: 20px;
+      margin-bottom: 4px;
+    }
+
+    .pill-caption {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.16em;
+      opacity: 0.9;
+    }
+
+    .pill-button:active,
+    .primary-button:active,
+    .danger-button:active,
+    .qty-btn:active,
+    .chip:active {
+      transform: scale(0.97);
+      filter: brightness(1.08);
+      opacity: 0.9;
+    }
+
+    /* Common app layout */
+
+    .app-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 8px;
+    }
+
+    .app-title {
+      font-size: 18px;
+      font-weight: 600;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+    }
+
+    .app-subtitle {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .link-button {
+      background: none;
+      border: none;
+      color: var(--accent);
+      font-size: 12px;
+      cursor: pointer;
+      padding: 2px 4px;
+    }
+
+    .link-button.small {
+      font-size: 11px;
+    }
+
+    .app-main {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      flex: 1;
+      min-height: 0;
+    }
+
+    .panel {
+      background: var(--card);
+      border-radius: var(--radius-lg);
+      padding: 10px 12px 12px;
+      border: 1px solid var(--border-subtle);
+    }
+
+    .panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 6px;
+    }
+
+    .panel-title {
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .panel-subtitle {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .app-footer {
+      margin-top: 8px;
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .primary-button,
+    .danger-button {
+      border-radius: var(--radius-pill);
+      border: none;
+      padding: 9px 16px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.06s ease, filter 0.06s ease, opacity 0.06s ease;
+    }
+
+    .primary-button {
+      background: linear-gradient(135deg, #00c2c7, #00e0ff);
+      color: #021015;
+    }
+
+    .danger-button {
+      background: linear-gradient(135deg, #ff4b6a, #ff8a6b);
+      color: #2b050d;
+    }
+
+    /* Seat map (single-screen, larger seats) */
+
+    #seatmap-container {
+      position: relative;
+      width: 100%;
+      height: 55vh; /* fixed height to keep one-screen layout */
+      border-radius: var(--radius-md);
+      background-image: url("c40c-seat-strip.png"); /* your cabin strip image */
+      background-size: cover;
+      background-position: center;
+      background-repeat: no-repeat;
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+      overflow: hidden;
+      transform: rotate(180deg); /* whole cabin flipped */
+    }
+
+    .seat-btn {
+      position: absolute;
+      background: var(--seat-bg);
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      cursor: pointer;
+      transform: rotate(180deg); /* text/shape upright again */
+      transition: background 0.12s ease, box-shadow 0.12s ease,
+        border-color 0.12s ease, transform 0.06s ease;
+      width: 18%;   /* larger, easier to tap */
+      height: 9%;   /* larger, easier to tap */
+    }
+
+    .seat-btn.divan {
+      height: 7%; /* slightly lower for divan segments */
+    }
+
+    .seat-btn.selected {
+      background: rgba(0, 194, 199, 0.28);
+      border-color: var(--seat-selected);
+      box-shadow: 0 0 10px rgba(0, 194, 199, 0.9);
+    }
+
+    .seat-btn.has-order:not(.selected) {
+      background: rgba(255, 200, 87, 0.2);
+      border-color: var(--seat-hasorder);
+      box-shadow: 0 0 6px rgba(255, 200, 87, 0.9);
+    }
+
+    .seat-legend {
+      margin-top: 6px;
+      font-size: 11px;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .seat-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      display: inline-block;
+      margin-right: 4px;
+    }
+
+    .seat-dot--selected {
+      background: var(--seat-selected);
+    }
+
+    .seat-dot--hasorder {
+      background: var(--seat-hasorder);
+    }
+
+    /* Bar orders */
+
+    .bar-orders {
+      max-height: 64vh;
+      overflow-y: auto;
+      font-size: 13px;
+    }
+
+    .bar-order-card {
+      border-radius: var(--radius-md);
+      padding: 8px 8px 10px;
+      background: rgba(255, 255, 255, 0.02);
+      margin-bottom: 6px;
+      border: 1px solid var(--border-subtle);
+    }
+
+    .bar-order-header {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 4px;
+      font-size: 12px;
+    }
+
+    .bar-seat-tag {
+      font-weight: 600;
+    }
+
+    .bar-items-list {
+      list-style: none;
+      padding-left: 14px;
+      margin: 0;
+    }
+
+    .bar-items-list li {
+      margin-bottom: 2px;
+    }
+
+    /* Modal */
+
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.7);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 20;
+    }
+
+    .modal {
+      width: 94%;
+      max-width: 420px;
+      background: #070b12;
+      border-radius: var(--radius-lg);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      box-shadow: var(--shadow-soft);
+      padding: 14px 14px 12px;
+    }
+
+    .modal-header {
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .modal-title {
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .modal-seat {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .modal-body {
+      font-size: 13px;
+      max-height: 60vh;
+      overflow-y: auto;
+    }
+
+    .modal-section-title {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      margin: 6px 0 4px;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+
+    .tab-button {
+      flex: 1;
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--border-subtle);
+      background: rgba(255, 255, 255, 0.02);
+      color: var(--muted);
+      font-size: 12px;
+      padding: 5px 0;
+      cursor: pointer;
+      transition: background 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+    }
+
+    .tab-button.active {
+      background: rgba(0, 194, 199, 0.16);
+      color: var(--text);
+      border-color: rgba(0, 194, 199, 0.8);
+    }
+
+    .drink-list {
+      margin-bottom: 6px;
+    }
+
+    .drink-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 7px 6px;
+      border-radius: var(--radius-md);
+      background: rgba(255, 255, 255, 0.02);
+      margin-bottom: 6px;
+    }
+
+    .drink-main {
+      display: flex;
+      flex-direction: column;
+      cursor: pointer; /* tapping text starts order */
+    }
+
+    .drink-name {
+      font-size: 13px;
+    }
+
+    .drink-meta {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .drink-qty {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .qty-btn {
+      width: 22px;
+      height: 22px;
+      border-radius: 999px;
+      border: 1px solid var(--border-subtle);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text);
+      font-size: 15px;
+      cursor: pointer;
+      transition: transform 0.06s ease, filter 0.06s ease, opacity 0.06s ease;
+    }
+
+    .qty-value {
+      min-width: 16px;
+      text-align: center;
+      font-size: 13px;
+    }
+
+    .option-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 4px;
+    }
+
+    .chip {
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--border-subtle);
+      padding: 4px 10px;
+      font-size: 12px;
+      cursor: pointer;
+      background: rgba(255, 255, 255, 0.02);
+      transition: transform 0.06s ease, filter 0.06s ease, opacity 0.06s ease,
+        border-color 0.08s ease, background 0.08s ease;
+    }
+
+    .chip.selected {
+      border-color: var(--accent);
+      background: rgba(0, 194, 199, 0.2);
+    }
+
+    .modal-footer {
+      margin-top: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .modal-summary {
+      font-size: 12px;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+<div id="app">
+
+  <!-- ROLE SPLASH -->
+  <section id="role-screen" class="screen screen--centered" style="display:flex;">
+    <div class="card card--splash">
+      <div class="splash-icon">
+        <div class="splash-strip">
+          C-40C · VIP TRANSPORT
+        </div>
+      </div>
+      <h1 class="splash-title">Drink Orders</h1>
+      <p class="splash-subtitle">Select your role to begin</p>
+
+      <div class="splash-buttons">
+        <button class="pill-button pill-button--aisle" data-role="aisle">
+          <span class="pill-icon">🧑‍✈️</span>
+          <span>Aisle</span>
+          <span class="pill-caption">Take Orders</span>
+        </button>
+
+        <button class="pill-button pill-button--bar" data-role="bar">
+          <span class="pill-icon">🍹</span>
+          <span>Bar</span>
+          <span class="pill-caption">Prepare Drinks</span>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- AISLE SCREEN -->
+  <section id="aisle-screen" class="screen" style="display:none;">
+    <header class="app-header">
+      <div>
+        <div class="app-title">C-40C Orders</div>
+        <div class="app-subtitle">Aisle mode · tap seat to order</div>
+      </div>
+      <button id="switch-to-bar" class="link-button">Bar View</button>
+    </header>
+
+    <main class="app-main">
+      <section class="panel panel--seatmap">
+        <div class="panel-header">
+          <div class="panel-title">Seat Map</div>
+          <div class="panel-subtitle">Tap a seat or divan</div>
+        </div>
+
+        <div id="seatmap-container"></div>
+
+        <div class="seat-legend">
+          <span><span class="seat-dot seat-dot--selected"></span>Selected</span>
+          <span><span class="seat-dot seat-dot--hasorder"></span>Has order</span>
+        </div>
+      </section>
+    </main>
+
+    <footer class="app-footer">
+      <button id="clear-all-orders-aisle" class="danger-button">Clear All (New Leg)</button>
+      <button id="back-to-role-1" class="link-button">Back</button>
+    </footer>
+  </section>
+
+  <!-- BAR SCREEN -->
+  <section id="bar-screen" class="screen" style="display:none;">
+    <header class="app-header">
+      <div>
+        <div class="app-title">C-40C Orders</div>
+        <div class="app-subtitle">Bar mode · make drinks</div>
+      </div>
+      <button id="switch-to-aisle" class="link-button">Aisle View</button>
+    </header>
+
+    <main class="app-main">
+      <section class="panel">
+        <div class="panel-header">
+          <div class="panel-title">Open Orders</div>
+          <div class="panel-subtitle" id="bar-status">Local only · demo</div>
+        </div>
+        <div id="bar-orders" class="bar-orders"></div>
+      </section>
+    </main>
+
+    <footer class="app-footer">
+      <button id="clear-all-orders-bar" class="danger-button">Clear All (New Leg)</button>
+      <button id="back-to-role-2" class="link-button">Back</button>
+    </footer>
+  </section>
+
+  <!-- ORDER MODAL -->
+  <div id="order-modal-overlay" class="modal-overlay">
+    <div class="modal">
+      <div class="modal-header">
+        <div>
+          <div class="modal-title">New Order</div>
+          <div class="modal-seat" id="modal-seat-label">Seat —</div>
+        </div>
+        <button id="modal-close" class="link-button small">Close</button>
+      </div>
+
+      <div class="modal-body">
+        <div class="tabs">
+          <button class="tab-button active" data-tab="hot">Hot</button>
+          <button class="tab-button" data-tab="cold">Cold</button>
+          <button class="tab-button" data-tab="alcohol">Alcohol</button>
+        </div>
+
+        <div id="modal-drink-list" class="drink-list"></div>
+
+        <div id="modal-customization"></div>
+      </div>
+
+      <div class="modal-footer">
+        <div class="modal-summary">
+          <span id="modal-items-count">0 items</span>
+        </div>
+        <div style="display:flex; gap:8px;">
+          <button id="modal-clear" class="link-button small">Cancel order</button>
+          <button id="modal-send" class="primary-button">Send to Bar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  /**********************
+   * BASIC DATA
+   **********************/
+  const SEAT_OVERLAYS = [
+    { id: "1D", top: 7, left: 60 },
+    { id: "1F", top: 7, left: 75 },
+
+    { id: "2A", top: 14, left: 20 },
+    { id: "2C", top: 14, left: 35 },
+    { id: "2D", top: 14, left: 60 },
+    { id: "2F", top: 14, left: 75 },
+
+    { id: "3A", top: 21, left: 20 },
+    { id: "3C", top: 21, left: 35 },
+    { id: "3D", top: 21, left: 60 },
+    { id: "3F", top: 21, left: 75 },
+
+    { id: "5A", top: 33, left: 20 },
+    { id: "5C", top: 33, left: 35 },
+
+    { id: "6A", top: 41, left: 20 },
+    { id: "6C", top: 41, left: 35 },
+
+    { id: "DIV-1", top: 31, left: 88, height: 6, divan: true },
+    { id: "DIV-2", top: 38, left: 88, height: 6, divan: true },
+    { id: "DIV-3", top: 45, left: 88, height: 6, divan: true },
+
+    ...[7, 8, 9, 10, 11, 12].flatMap((row, idx) => {
+      const baseTop = 55 + idx * 7;
+      return [
+        { id: `${row}A`, top: baseTop, left: 20 },
+        { id: `${row}C`, top: baseTop, left: 35 },
+        { id: `${row}D`, top: baseTop, left: 60 },
+        { id: `${row}F`, top: baseTop, left: 75 }
+      ];
+    })
+  ];
+
+  const DRINKS = {
+    hot: [
+      { id: "coffee", label: "Coffee", meta: "Regular or decaf", type: "coffee" },
+      { id: "tea", label: "Tea", meta: "Black / herbal / mint, etc.", type: "tea" },
+      { id: "hot_chocolate", label: "Hot Chocolate" }
+    ],
+    cold: [
+      { id: "water", label: "Water" },
+      { id: "sparkling_water", label: "Sparkling Water" },
+      { id: "cola", label: "Coke / Cola", type: "soda" },
+      { id: "diet_cola", label: "Diet Cola", type: "soda" },
+      { id: "sprite", label: "Lemon-Lime Soda", type: "soda" },
+      { id: "diet_sprite", label: "Diet Lemon-Lime", type: "soda" },
+      { id: "ginger_ale", label: "Ginger Ale", type: "soda" },
+      { id: "club_soda", label: "Club Soda", type: "soda" },
+      { id: "oj", label: "Orange Juice", type: "juice" },
+      { id: "apple_juice", label: "Apple Juice", type: "juice" },
+      { id: "cran_juice", label: "Cranberry Juice", type: "juice" }
+    ],
+    alcohol: [
+      { id: "beer", label: "Beer", type: "beer" },
+      { id: "red_wine", label: "Red Wine", type: "red_wine" },
+      { id: "white_wine", label: "White Wine", type: "white_wine" },
+      { id: "vodka", label: "Vodka", type: "spirit" },
+      { id: "gin", label: "Gin", type: "spirit" },
+      { id: "whiskey", label: "Whiskey/Bourbon", type: "spirit" },
+      { id: "rum", label: "Rum", type: "spirit" },
+      { id: "tequila", label: "Tequila", type: "spirit" }
+    ]
+  };
+
+  const TEA_TYPES = [
+    "Black tea",
+    "Herbal tea",
+    "Green tea",
+    "Mint tea",
+    "Peppermint tea",
+    "Fruit tea",
+    "Other tea"
+  ];
+
+  const COFFEE_TYPES = ["Regular", "Decaf"];
+
+  const SWEETENERS_COFFEE = [
+    "Sugar",
+    "Sweet-N-Low",
+    "Splenda / Stevia",
+    "Equal",
+    "None"
+  ];
+
+  const SWEETENERS_TEA = [
+    "Sugar",
+    "Sweet-N-Low",
+    "Splenda / Stevia",
+    "Equal",
+    "Honey",
+    "None"
+  ];
+
+  const CREAMERS = [
+    "Flavored creamer",
+    "Half & half",
+    "None"
+  ];
+
+  const BEER_TYPES = [
+    "Lager",
+    "Pilsner",
+    "Wheat beer",
+    "IPA",
+    "Pale ale",
+    "Light beer",
+    "Other"
+  ];
+
+  const RED_WINE_VARIETIES = [
+    "Cabernet Sauvignon",
+    "Merlot",
+    "Pinot Noir",
+    "Malbec",
+    "Red blend",
+    "Other red"
+  ];
+
+  const WHITE_WINE_VARIETIES = [
+    "Chardonnay",
+    "Sauvignon Blanc",
+    "Pinot Grigio",
+    "Riesling",
+    "Champagne / Sparkling",
+    "Other white"
+  ];
+
+  const SPIRIT_SERVES = [
+    "Neat",
+    "On the rocks",
+    "With tonic",
+    "With soda water",
+    "Vodka soda / Gin soda",
+    "Vodka Sprite / Lemon-lime",
+    "Rum & Coke",
+    "Bloody Mary",
+    "Other mix"
+  ];
+
+  /**********************
+   * STATE
+   **********************/
+  let currentRole = null;
+  let selectedSeatId = null;
+  const seatOrders = {}; // seatId -> array of items
+
+  let modalCurrentTab = "hot";
+  let modalSeatOrder = {}; // key -> item
+
+  /**********************
+   * HELPERS
+   **********************/
+  function $(id) {
+    return document.getElementById(id);
+  }
+
+  function showScreen(name) {
+    const roleScreen = $("role-screen");
+    const aisleScreen = $("aisle-screen");
+    const barScreen = $("bar-screen");
+
+    roleScreen.style.display = "none";
+    aisleScreen.style.display = "none";
+    barScreen.style.display = "none";
+
+    if (name === "role") {
+      roleScreen.style.display = "flex";
+    } else if (name === "aisle") {
+      aisleScreen.style.display = "block";
+    } else if (name === "bar") {
+      barScreen.style.display = "block";
+    }
+  }
+
+  function cloneSeatOrder(items) {
+    const map = {};
+    (items || []).forEach(item => {
+      const key = JSON.stringify({
+        drinkId: item.drinkId,
+        teaType: item.teaType || null,
+        coffeeType: item.coffeeType || null,
+        sweetener: item.sweetener || null,
+        creamer: item.creamer || null,
+        extraSweet: !!item.extraSweet,
+        extraCream: !!item.extraCream,
+        beerType: item.beerType || null,
+        wineVariety: item.wineVariety || null,
+        spiritServe: item.spiritServe || null
+      });
+      if (!map[key]) map[key] = { ...item };
+      else map[key].count += item.count || 1;
+    });
+    return map;
+  }
+
+  function mapToItems(map) {
+    return Object.values(map);
+  }
+
+  function totalItems(map) {
+    return Object.values(map).reduce(
+      (sum, i) => sum + (i.count || 1),
+      0
+    );
+  }
+
+  /**********************
+   * SEAT MAP RENDER (absolute overlays)
+   **********************/
+  const seatmapContainer = $("seatmap-container");
+
+  function renderSeatMap() {
+    seatmapContainer.innerHTML = "";
+    SEAT_OVERLAYS.forEach(cfg => {
+      const btn = document.createElement("button");
+      btn.className = "seat-btn";
+      if (cfg.divan) btn.classList.add("divan");
+      btn.dataset.seat = cfg.id;
+      const h = cfg.height || (cfg.divan ? 7 : 9);
+      btn.style.top = cfg.top + "%";
+      btn.style.left = cfg.left + "%";
+      btn.style.height = h + "%";
+      // width is handled in CSS (18%) so it stays big
+
+      btn.addEventListener("click", () => {
+        onSeatClick(cfg.id);
+      });
+
+      seatmapContainer.appendChild(btn);
+    });
+
+    updateSeatVisuals();
+  }
+
+  function updateSeatVisuals() {
+    const buttons = document.querySelectorAll(".seat-btn");
+    buttons.forEach(btn => {
+      const seatId = btn.dataset.seat;
+      const hasOrder = Array.isArray(seatOrders[seatId]) && seatOrders[seatId].length;
+      btn.classList.toggle("has-order", !!hasOrder);
+      btn.classList.toggle("selected", seatId === selectedSeatId);
+    });
+  }
+
+  /**********************
+   * MODAL (ORDER POPUP)
+   **********************/
+  const modalOverlay = $("order-modal-overlay");
+  const modalSeatLabel = $("modal-seat-label");
+  const modalDrinkList = $("modal-drink-list");
+  const modalCustomization = $("modal-customization");
+  const modalItemsCount = $("modal-items-count");
+
+  function openOrderModal(seatId) {
+    selectedSeatId = seatId;
+    modalSeatOrder = cloneSeatOrder(seatOrders[seatId] || []);
+    modalCurrentTab = "hot";
+    modalSeatLabel.textContent = `Seat ${seatId}`;
+    modalOverlay.style.display = "flex";
+    updateSeatVisuals();
+    renderModalTabs();
+    renderDrinkList();
+    renderCustomization(null);
+    updateModalCount();
+  }
+
+  function closeOrderModal() {
+    modalOverlay.style.display = "none";
+    selectedSeatId = null;
+    modalSeatOrder = {};
+    updateSeatVisuals();
+  }
+
+  function renderModalTabs() {
+    const tabs = modalOverlay.querySelectorAll(".tab-button");
+    tabs.forEach(tab => {
+      tab.classList.toggle("active", tab.dataset.tab === modalCurrentTab);
+      tab.onclick = () => {
+        modalCurrentTab = tab.dataset.tab;
+        tabs.forEach(t => t.classList.remove("active"));
+        tab.classList.add("active");
+        renderDrinkList();
+        renderCustomization(null);
+      };
+    });
+  }
+
+  function renderDrinkList() {
+    modalDrinkList.innerHTML = "";
+    const drinks = DRINKS[modalCurrentTab] || [];
+
+    drinks.forEach(drink => {
+      const row = document.createElement("div");
+      row.className = "drink-row";
+
+      const main = document.createElement("div");
+      main.className = "drink-main";
+      const name = document.createElement("div");
+      name.className = "drink-name";
+      name.textContent = drink.label;
+      main.appendChild(name);
+
+      if (drink.meta) {
+        const meta = document.createElement("div");
+        meta.className = "drink-meta";
+        meta.textContent = drink.meta;
+        main.appendChild(meta);
+      }
+
+      // clicking the WORD starts the order config
+      main.onclick = () => onAddDrinkClicked(drink);
+
+      row.appendChild(main);
+
+      const qty = document.createElement("div");
+      qty.className = "drink-qty";
+
+      const minusBtn = document.createElement("button");
+      minusBtn.className = "qty-btn";
+      minusBtn.textContent = "−";
+
+      const value = document.createElement("div");
+      value.className = "qty-value";
+      value.textContent = countForBaseDrink(drink.id);
+
+      const plusBtn = document.createElement("button");
+      plusBtn.className = "qty-btn";
+      plusBtn.textContent = "+";
+
+      // plus/minus stay as quick quantity adjusters
+      plusBtn.onclick = () => onAddDrinkClicked(drink);
+      minusBtn.onclick = () => onRemoveBaseDrink(drink);
+
+      qty.appendChild(minusBtn);
+      qty.appendChild(value);
+      qty.appendChild(plusBtn);
+      row.appendChild(qty);
+
+      modalDrinkList.appendChild(row);
+    });
+  }
+
+  function countForBaseDrink(drinkId) {
+    const items = Object.values(modalSeatOrder);
+    return items
+      .filter(i => i.drinkId === drinkId)
+      .reduce((sum, i) => sum + (i.count || 1), 0);
+  }
+
+  function updateModalCount() {
+    const total = totalItems(modalSeatOrder);
+    modalItemsCount.textContent = `${total} item${total === 1 ? "" : "s"}`;
+  }
+
+  function renderCustomization(drinkInfo) {
+    modalCustomization.innerHTML = "";
+    modalCustomization._getCoffeeTeaConfig = null;
+    modalCustomization._getBeerConfig = null;
+    modalCustomization._getWineConfig = null;
+    modalCustomization._getSpiritConfig = null;
+
+    if (!drinkInfo) return;
+
+    const { drink } = drinkInfo;
+
+    if (drink.type === "coffee") {
+      renderCoffeeTeaCustomization("coffee");
+    } else if (drink.type === "tea") {
+      renderCoffeeTeaCustomization("tea");
+    } else if (drink.type === "beer") {
+      renderBeerCustomization();
+    } else if (drink.type === "red_wine" || drink.type === "white_wine") {
+      renderWineCustomization(drink.type);
+    } else if (drink.type === "spirit") {
+      renderSpiritCustomization();
+    }
+  }
+
+  function renderSectionTitle(text) {
+    const div = document.createElement("div");
+    div.className = "modal-section-title";
+    div.textContent = text;
+    modalCustomization.appendChild(div);
+  }
+
+  function buildChipGroup(options, onSelect, currentValue) {
+    const wrap = document.createElement("div");
+    wrap.className = "option-chips";
+    options.forEach(opt => {
+      const chip = document.createElement("button");
+      chip.type = "button";
+      chip.className = "chip";
+      chip.textContent = opt;
+      if (opt === currentValue) chip.classList.add("selected");
+      chip.onclick = () => {
+        wrap.querySelectorAll(".chip").forEach(c => c.classList.remove("selected"));
+        chip.classList.add("selected");
+        onSelect(opt);
+      };
+      wrap.appendChild(chip);
+    });
+    modalCustomization.appendChild(wrap);
+  }
+
+  function renderCoffeeTeaCustomization(mode) {
+    renderSectionTitle(mode === "coffee" ? "Coffee Type" : "Tea Type");
+
+    let currentType = null;
+    let currentSweetener = null;
+    let currentCreamer = null;
+    let currentExtraSweet = false;
+    let currentExtraCream = false;
+
+    if (mode === "coffee") {
+      buildChipGroup(COFFEE_TYPES, val => {
+        currentType = val;
+      }, currentType);
+    } else {
+      buildChipGroup(TEA_TYPES, val => {
+        currentType = val;
+      }, currentType);
+    }
+
+    renderSectionTitle("Sweetener");
+    const sweetenerOptions = mode === "coffee" ? SWEETENERS_COFFEE : SWEETENERS_TEA;
+    buildChipGroup(sweetenerOptions, val => {
+      currentSweetener = val;
+      rebuildExtraToggles();
+    }, currentSweetener);
+
+    renderSectionTitle("Creamer");
+    if (mode === "coffee") {
+      buildChipGroup(CREAMERS, val => {
+        currentCreamer = val;
+        rebuildExtraToggles();
+      }, currentCreamer);
+    } else {
+      const note = document.createElement("div");
+      note.style.fontSize = "12px";
+      note.style.color = "#8088b5";
+      note.textContent = "Creamer available only for black tea; ask if needed.";
+      modalCustomization.appendChild(note);
+    }
+
+    function rebuildExtraToggles() {
+      const extraNodes = modalCustomization.querySelectorAll("[data-extra-toggle]");
+      extraNodes.forEach(n => n.remove());
+
+      if (currentSweetener && currentSweetener !== "None") {
+        const wrap = document.createElement("div");
+        wrap.setAttribute("data-extra-toggle", "sweet");
+        wrap.style.marginTop = "4px";
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "chip";
+        btn.textContent = "Extra sweetener";
+        btn.onclick = () => {
+          const newVal = !btn.classList.contains("selected");
+          btn.classList.toggle("selected", newVal);
+          currentExtraSweet = newVal;
+        };
+        wrap.appendChild(btn);
+        modalCustomization.appendChild(wrap);
+      }
+
+      if (currentCreamer && currentCreamer !== "None") {
+        const wrap = document.createElement("div");
+        wrap.setAttribute("data-extra-toggle", "cream");
+        wrap.style.marginTop = "4px";
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "chip";
+        btn.textContent = "Extra creamer";
+        btn.onclick = () => {
+          const newVal = !btn.classList.contains("selected");
+          btn.classList.toggle("selected", newVal);
+          currentExtraCream = newVal;
+        };
+        wrap.appendChild(btn);
+        modalCustomization.appendChild(wrap);
+      }
+    }
+
+    modalCustomization._getCoffeeTeaConfig = () => ({
+      teaType: mode === "tea" ? currentType : null,
+      coffeeType: mode === "coffee" ? currentType : null,
+      sweetener: currentSweetener,
+      creamer: currentCreamer,
+      extraSweet: currentExtraSweet,
+      extraCream: currentExtraCream
+    });
+  }
+
+  function renderBeerCustomization() {
+    renderSectionTitle("Beer type");
+    let currentBeerType = null;
+    buildChipGroup(BEER_TYPES, val => {
+      currentBeerType = val;
+    }, currentBeerType);
+
+    modalCustomization._getBeerConfig = () => ({
+      beerType: currentBeerType
+    });
+  }
+
+  function renderWineCustomization(kind) {
+    const options = kind === "red_wine" ? RED_WINE_VARIETIES : WHITE_WINE_VARIETIES;
+    renderSectionTitle("Wine variety");
+    let currentVariety = null;
+    buildChipGroup(options, val => {
+      currentVariety = val;
+    }, currentVariety);
+
+    modalCustomization._getWineConfig = () => ({
+      wineVariety: currentVariety
+    });
+  }
+
+  function renderSpiritCustomization() {
+    renderSectionTitle("How to serve");
+    let currentServe = null;
+    buildChipGroup(SPIRIT_SERVES, val => {
+      currentServe = val;
+    }, currentServe);
+
+    modalCustomization._getSpiritConfig = () => ({
+      spiritServe: currentServe
+    });
+  }
+
+  function onAddDrinkClicked(drink) {
+    modalCustomization.innerHTML = "";
+    modalCustomization._getCoffeeTeaConfig = null;
+    modalCustomization._getBeerConfig = null;
+    modalCustomization._getWineConfig = null;
+    modalCustomization._getSpiritConfig = null;
+
+    let extraConfigFn = () => ({});
+
+    if (drink.type === "coffee") {
+      renderCoffeeTeaCustomization("coffee");
+      extraConfigFn = () => (modalCustomization._getCoffeeTeaConfig || (() => ({})))();
+    } else if (drink.type === "tea") {
+      renderCoffeeTeaCustomization("tea");
+      extraConfigFn = () => (modalCustomization._getCoffeeTeaConfig || (() => ({})))();
+    } else if (drink.type === "beer") {
+      renderBeerCustomization();
+      extraConfigFn = () => (modalCustomization._getBeerConfig || (() => ({})))();
+    } else if (drink.type === "red_wine" || drink.type === "white_wine") {
+      renderWineCustomization(drink.type);
+      extraConfigFn = () => (modalCustomization._getWineConfig || (() => ({})))();
+    } else if (drink.type === "spirit") {
+      renderSpiritCustomization();
+      extraConfigFn = () => (modalCustomization._getSpiritConfig || (() => ({})))();
+    }
+
+    const extra = extraConfigFn();
+
+    const key = JSON.stringify({
+      drinkId: drink.id,
+      teaType: extra.teaType || null,
+      coffeeType: extra.coffeeType || null,
+      sweetener: extra.sweetener || null,
+      creamer: extra.creamer || null,
+      extraSweet: !!extra.extraSweet,
+      extraCream: !!extra.extraCream,
+      beerType: extra.beerType || null,
+      wineVariety: extra.wineVariety || null,
+      spiritServe: extra.spiritServe || null
+    });
+
+    if (!modalSeatOrder[key]) {
+      modalSeatOrder[key] = {
+        drinkId: drink.id,
+        label: drink.label,
+        count: 0,
+        ...extra
+      };
+    }
+    modalSeatOrder[key].count += 1;
+
+    renderDrinkList();
+    updateModalCount();
+  }
+
+  function onRemoveBaseDrink(drink) {
+    const keys = Object.keys(modalSeatOrder);
+    for (const key of keys) {
+      const item = modalSeatOrder[key];
+      if (item.drinkId === drink.id) {
+        item.count -= 1;
+        if (item.count <= 0) delete modalSeatOrder[key];
+        break;
+      }
+    }
+    renderDrinkList();
+    updateModalCount();
+  }
+
+  /**********************
+   * EVENTS
+   **********************/
+  function onSeatClick(seatId) {
+    openOrderModal(seatId);
+    updateSeatVisuals();
+  }
+
+  document.querySelectorAll(".pill-button").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const role = btn.dataset.role;
+      currentRole = role;
+      if (role === "aisle") showScreen("aisle");
+      if (role === "bar") showScreen("bar");
+    });
+  });
+
+  $("switch-to-bar").onclick = () => {
+    currentRole = "bar";
+    showScreen("bar");
+  };
+
+  $("switch-to-aisle").onclick = () => {
+    currentRole = "aisle";
+    showScreen("aisle");
+  };
+
+  $("back-to-role-1").onclick = () => {
+    currentRole = null;
+    showScreen("role");
+  };
+  $("back-to-role-2").onclick = () => {
+    currentRole = null;
+    showScreen("role");
+  };
+
+  $("modal-close").onclick = () => {
+    closeOrderModal();
+  };
+
+  $("modal-clear").onclick = () => {
+    if (!selectedSeatId) return;
+    modalSeatOrder = {};
+    updateModalCount();
+  };
+
+  $("modal-send").onclick = () => {
+    if (!selectedSeatId) return;
+    const items = mapToItems(modalSeatOrder);
+    if (!items.length) {
+      alert("No items selected for this seat.");
+      return;
+    }
+    seatOrders[selectedSeatId] = items;
+    updateSeatVisuals();
+    renderBarOrders();
+    closeOrderModal();
+  };
+
+  $("clear-all-orders-aisle").onclick = () => {
+    if (!confirm("Clear all orders for this leg?")) return;
+    for (const k of Object.keys(seatOrders)) delete seatOrders[k];
+    renderBarOrders();
+    updateSeatVisuals();
+  };
+
+  $("clear-all-orders-bar").onclick = () => {
+    if (!confirm("Clear all orders for this leg?")) return;
+    for (const k of Object.keys(seatOrders)) delete seatOrders[k];
+    renderBarOrders();
+    updateSeatVisuals();
+  };
+
+  /**********************
+   * BAR VIEW
+   **********************/
+  function renderBarOrders() {
+    const container = $("bar-orders");
+    container.innerHTML = "";
+
+    const seatIds = Object.keys(seatOrders).sort();
+    if (!seatIds.length) {
+      const empty = document.createElement("div");
+      empty.className = "drink-meta";
+      empty.textContent = "No open orders.";
+      container.appendChild(empty);
+      return;
+    }
+
+    seatIds.forEach(seatId => {
+      const items = seatOrders[seatId];
+      const card = document.createElement("div");
+      card.className = "bar-order-card";
+
+      const header = document.createElement("div");
+      header.className = "bar-order-header";
+
+      const seatTag = document.createElement("div");
+      seatTag.className = "bar-seat-tag";
+      seatTag.textContent = `Seat ${seatId}`;
+      header.appendChild(seatTag);
+
+      const count = items.reduce((sum, i) => sum + (i.count || 1), 0);
+      const meta = document.createElement("div");
+      meta.textContent = `${count} item${count === 1 ? "" : "s"}`;
+      header.appendChild(meta);
+
+      card.appendChild(header);
+
+      const list = document.createElement("ul");
+      list.className = "bar-items-list";
+
+      items.forEach(item => {
+        const li = document.createElement("li");
+        let text = `${item.count || 1} × ${item.label || item.drinkId}`;
+        const details = [];
+
+        if (item.coffeeType) details.push(item.coffeeType);
+        if (item.teaType) details.push(item.teaType);
+
+        if (item.sweetener && item.sweetener !== "None")
+          details.push(`sweetener: ${item.sweetener}`);
+        if (item.creamer && item.creamer !== "None")
+          details.push(`creamer: ${item.creamer}`);
+        if (item.extraSweet) details.push("extra sweetener");
+        if (item.extraCream) details.push("extra creamer");
+
+        if (item.beerType) details.push(item.beerType);
+        if (item.wineVariety) details.push(item.wineVariety);
+        if (item.spiritServe) details.push(item.spiritServe);
+
+        if (details.length) text += ` (${details.join(", ")})`;
+        li.textContent = text;
+        list.appendChild(li);
+      });
+
+      card.appendChild(list);
+      container.appendChild(card);
+    });
+  }
+
+  /**********************
+   * INIT
+   **********************/
+  renderSeatMap();
+  renderBarOrders();
+  showScreen("role");
+</script>
+</body>
+</html>
